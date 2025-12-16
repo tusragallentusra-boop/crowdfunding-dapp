@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crowdfunding DApp</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .wallet-info {
+            background: #f7f7f7;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .wallet-info p {
+            margin: 5px 0;
+            word-break: break-all;
+        }
+        
+        .campaign-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .campaign-info h2 {
+            margin-bottom: 15px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .info-item {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .info-item label {
+            display: block;
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        
+        .info-item .value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .progress-bar {
+            background: rgba(255,255,255,0.2);
+            height: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+        
+        .progress-fill {
+            background: #4ade80;
+            height: 100%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .action-section {
+            margin-bottom: 30px;
+        }
+        
+        .action-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: #4ade80;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #22c55e;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 222, 128, 0.4);
+        }
+        
+        .btn-warning {
+            background: #fb923c;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background: #f97316;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(251, 146, 60, 0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+            display: none;
+        }
+        
+        .status-message.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        
+        .status-message.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+        
+        .status-message.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+        }
+        
+        .config-section {
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .config-section h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Crowdfunding DApp</h1>
+        
+        <div id="statusMessage" class="status-message"></div>
+        
+        <div class="wallet-info">
+            <p><strong>Status:</strong> <span id="walletStatus">Belum terhubung</span></p>
+            <p><strong>Alamat:</strong> <span id="walletAddress">-</span></p>
+            <p><strong>Network:</strong> <span id="networkName">-</span></p>
+            <button class="btn btn-primary" onclick="connectWallet()" style="margin-top: 10px;">
+                🦊 Connect MetaMask
+            </button>
+        </div>
+        
+        <div class="config-section">
+            <h3>⚙️ Konfigurasi Contract</h3>
+            <div class="input-group">
+                <label>Contract Address:</label>
+                <input type="text" id="contractAddress" placeholder="0x...">
+            </div>
+            <button class="btn btn-primary" onclick="loadContract()">Connect to Contract</button>
+        </div>
+        
+        <div id="campaignSection" style="display: none;">
+            <div class="campaign-info">
+                <h2 id="campaignName">Loading...</h2>
+                <p id="campaignDescription">Loading...</p>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressBar">0%</div>
+                </div>
+                
+                <div class="info-grid">
+                    <div class="info-item">
+                        <label>Target Goal</label>
+                        <div class="value" id="goalAmount">0 ETH</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Dana Terkumpul</label>
+                        <div class="value" id="fundedAmount">0 ETH</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Waktu Tersisa</label>
+                        <div class="value" id="timeRemaining">-</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Kontributor</label>
+                        <div class="value" id="contributorCount">0</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="action-section">
+                <h3>💰 Kontribusi ke Campaign</h3>
+                <div class="input-group">
+                    <label>Jumlah (ETH):</label>
+                    <input type="number" id="fundAmount" placeholder="0.1" step="0.01" min="0.001">
+                </div>
+                <button class="btn btn-success" onclick="fundCampaign()">Fund Campaign</button>
+            </div>
+            
+            <div class="action-section">
+                <h3>📊 Kontribusi Saya</h3>
+                <p style="margin-bottom: 15px;">Total kontribusi: <strong id="myContribution">0 ETH</strong></p>
+                <button class="btn btn-warning" onclick="requestRefund()">Request Refund</button>
+            </div>
+            
+            <div class="action-section" id="ownerSection" style="display: none;">
+                <h3>👑 Owner Actions</h3>
+                <button class="btn btn-primary" onclick="withdrawFunds()">Withdraw Funds</button>
+            </div>
+            
+            <div class="action-section">
+                <button class="btn btn-primary" onclick="refreshData()">🔄 Refresh Data</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let provider, signer, contract, userAddress;
+        
+        const CONTRACT_ABI = [
+            "function name() view returns (string)",
+            "function description() view returns (string)",
+            "function goal() view returns (uint256)",
+            "function deadline() view returns (uint256)",
+            "function owner() view returns (address)",
+            "function totalFunded() view returns (uint256)",
+            "function fund() payable",
+            "function withdraw()",
+            "function refund()",
+            "function getContractBalance() view returns (uint256)",
+            "function getTimeRemaining() view returns (uint256)",
+            "function getContributorCount() view returns (uint256)",
+            "function getMyContribution() view returns (uint256)",
+            "function isGoalReached() view returns (bool)",
+            "function isCampaignActive() view returns (bool)",
+            "event FundReceived(address indexed contributor, uint256 amount)",
+            "event Withdrawal(address indexed owner, uint256 amount)",
+            "event RefundIssued(address indexed contributor, uint256 amount)"
+        ];
+        
+        async function connectWallet() {
+            try {
+                // Detailed MetaMask detection
+                console.log('Checking for MetaMask...');
+                console.log('window.ethereum:', window.ethereum);
+                console.log('typeof window.ethereum:', typeof window.ethereum);
+                
+                if (typeof window.ethereum === 'undefined') {
+                    showMessage('❌ MetaMask tidak terdeteksi! Pastikan:\n1. MetaMask sudah terinstall\n2. Buka halaman ini dengan http://localhost atau http://127.0.0.1\n3. Refresh halaman setelah install MetaMask', 'error');
+                    
+                    // Open MetaMask download page
+                    const installMetaMask = confirm('Apakah Anda ingin install MetaMask sekarang?');
+                    if (installMetaMask) {
+                        window.open('https://metamask.io/download/', '_blank');
+                    }
+                    return false;
+                }
+                
+                console.log('MetaMask detected, requesting accounts...');
+                provider = new ethers.BrowserProvider(window.ethereum);
+                
+                // Request account access
+                const accounts = await provider.send("eth_requestAccounts", []);
+                console.log('Accounts:', accounts);
+                
+                signer = await provider.getSigner();
+                userAddress = await signer.getAddress();
+                
+                const network = await provider.getNetwork();
+                console.log('Connected to network:', network);
+                
+                document.getElementById('walletStatus').textContent = '✅ Terhubung';
+                document.getElementById('walletAddress').textContent = userAddress;
+                document.getElementById('networkName').textContent = network.name + ' (ChainId: ' + network.chainId + ')';
+                
+                showMessage('✅ Wallet berhasil terhubung!', 'success');
+                return true;
+            } catch (error) {
+                console.error('Error connecting wallet:', error);
+                
+                if (error.code === 4001) {
+                    showMessage('❌ Koneksi ditolak. Silakan approve koneksi di MetaMask.', 'error');
+                } else {
+                    showMessage('❌ Error: ' + error.message, 'error');
+                }
+                return false;
+            }
+        }
+        
+        async function loadContract() {
+            const contractAddress = document.getElementById('contractAddress').value.trim();
+            
+            if (!contractAddress) {
+                showMessage('❌ Masukkan contract address terlebih dahulu!', 'error');
+                return;
+            }
+            
+            // Check if wallet is already connected
+            if (!userAddress) {
+                showMessage('⏳ Connecting wallet terlebih dahulu...', 'info');
+                const connected = await connectWallet();
+                if (!connected) return;
+            }
+            
+            try {
+                showMessage('⏳ Memuat contract...', 'info');
+                contract = new ethers.Contract(contractAddress, CONTRACT_ABI, signer);
+                
+                // Test contract by calling a view function
+                const name = await contract.name();
+                console.log('Contract name:', name);
+                
+                await refreshData();
+                
+                document.getElementById('campaignSection').style.display = 'block';
+                showMessage('✅ Contract berhasil dimuat!', 'success');
+                
+                // Listen to events
+                contract.on("FundReceived", (contributor, amount) => {
+                    showMessage(`💰 Dana diterima: ${ethers.formatEther(amount)} ETH dari ${contributor}`, 'success');
+                    refreshData();
+                });
+                
+            } catch (error) {
+                console.error('Error loading contract:', error);
+                showMessage('❌ Error memuat contract: ' + error.message + '\n\nPastikan contract address benar dan sudah di-deploy!', 'error');
+            }
+        }
+        
+        async function refreshData() {
+            try {
+                const name = await contract.name();
+                const description = await contract.description();
+                const goal = await contract.goal();
+                const balance = await contract.getContractBalance();
+                const timeRemaining = await contract.getTimeRemaining();
+                const contributorCount = await contract.getContributorCount();
+                const myContribution = await contract.getMyContribution();
+                const owner = await contract.owner();
+                
+                document.getElementById('campaignName').textContent = name;
+                document.getElementById('campaignDescription').textContent = description;
+                document.getElementById('goalAmount').textContent = ethers.formatEther(goal) + ' ETH';
+                document.getElementById('fundedAmount').textContent = ethers.formatEther(balance) + ' ETH';
+                document.getElementById('contributorCount').textContent = contributorCount.toString();
+                document.getElementById('myContribution').textContent = ethers.formatEther(myContribution) + ' ETH';
+                
+                // Progress bar
+                const progress = (Number(balance) * 100 / Number(goal)).toFixed(1);
+                document.getElementById('progressBar').style.width = Math.min(progress, 100) + '%';
+                document.getElementById('progressBar').textContent = progress + '%';
+                
+                // Time remaining
+                const seconds = Number(timeRemaining);
+                const days = Math.floor(seconds / 86400);
+                const hours = Math.floor((seconds % 86400) / 3600);
+                document.getElementById('timeRemaining').textContent = 
+                    seconds > 0 ? `${days}h ${hours}j` : 'Berakhir';
+                
+                // Show owner section if user is owner
+                if (owner.toLowerCase() === userAddress.toLowerCase()) {
+                    document.getElementById('ownerSection').style.display = 'block';
+                }
+                
+            } catch (error) {
+                showMessage('Error refresh data: ' + error.message, 'error');
+            }
+        }
+        
+        async function fundCampaign() {
+            const amount = document.getElementById('fundAmount').value;
+            
+            if (!amount || amount <= 0) {
+                showMessage('Masukkan jumlah yang valid!', 'error');
+                return;
+            }
+            
+            try {
+                showMessage('Mengirim transaksi...', 'info');
+                const tx = await contract.fund({ 
+                    value: ethers.parseEther(amount) 
+                });
+                
+                showMessage('Menunggu konfirmasi transaksi...', 'info');
+                await tx.wait();
+                
+                showMessage('Funding berhasil! 🎉', 'success');
+                document.getElementById('fundAmount').value = '';
+                await refreshData();
+                
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+            }
+        }
+        
+        async function withdrawFunds() {
+            try {
+                showMessage('Mengirim transaksi withdraw...', 'info');
+                const tx = await contract.withdraw();
+                
+                showMessage('Menunggu konfirmasi...', 'info');
+                await tx.wait();
+                
+                showMessage('Withdraw berhasil! 💰', 'success');
+                await refreshData();
+                
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+            }
+        }
+        
+        async function requestRefund() {
+            try {
+                showMessage('Memproses refund...', 'info');
+                const tx = await contract.refund();
+                
+                showMessage('Menunggu konfirmasi...', 'info');
+                await tx.wait();
+                
+                showMessage('Refund berhasil! ✅', 'success');
+                await refreshData();
+                
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+            }
+        }
+        
+        function showMessage(message, type) {
+            const messageEl = document.getElementById('statusMessage');
+            messageEl.textContent = message;
+            messageEl.className = `status-message ${type}`;
+            messageEl.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageEl.style.display = 'none';
+                }, 5000);
+            }
+        }
+        
+        // Handle account changes
+        if (window.ethereum) {
+            window.ethereum.on('accountsChanged', (accounts) => {
+                location.reload();
+            });
+            
+            window.ethereum.on('chainChanged', (chainId) => {
+                location.reload();
+            });
+        }
+    </script>
+</body>
+</html>
